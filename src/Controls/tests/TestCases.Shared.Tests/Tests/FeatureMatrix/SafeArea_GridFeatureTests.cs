@@ -2614,11 +2614,101 @@ namespace Microsoft.Maui.TestCases.Tests
 			App.WaitForElement("SafeAreaEdgesValueLabel");
 		}
 
+		[Test, Order(38)]
+		[Description("Landscape per-edge: T:Container — top inset by safe area, remaining edges edge-to-edge")]
+		public void ValidatePerEdge_TopContainerOnly_Landscape_Grid()
+		{
+			ClickGridSafeAreaButton();
+			App.DismissKeyboard();
+
+			App.WaitForElement("Options");
+			App.Tap("Options");
+			App.WaitForElement("TopContainer");
+			App.Tap("TopContainer");
+			App.Tap("BottomNone");
+			App.Tap("LeftNone");
+			App.Tap("RightNone");
+			App.WaitForElement("Apply");
+			App.Tap("Apply");
+
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(App.FindElement("SafeAreaEdgesValueLabel").GetText(), Is.EqualTo("L:None, T:Container, R:None, B:None"));
+
+			App.SetOrientationLandscape();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+
+			var (screenWidth, screenHeight) = GetScreenSize();
+			var insetsLandscape = GetSafeAreaInsets();
+			var topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(insetsLandscape.Top).Within(PixelTolerance),
+				$"Top (Container): Y ({topLabelRect.Y}) should be = insetsLandscape.Top ({insetsLandscape.Top})");
+
+			var bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight).Within(PixelTolerance),
+				$"Bottom (None): bottom edge ({bottomLabelRect.Bottom}) should be = screenHeight ({screenHeight})");
+
+			var leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(0).Within(PixelTolerance),
+				$"Left (None): X ({leftLabelRect.X}) should be edge-to-edge");
+
+			var rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth).Within(PixelTolerance),
+				$"Right (None): right edge ({rightLabelRect.X + rightLabelRect.Width}) should be = screenWidth ({screenWidth})");
+
+			App.SetOrientationPortrait();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+		}
+
+		[Test, Order(39)]
+		[Description("Landscape per-edge: B:Container — bottom inset by safe area, remaining edges edge-to-edge")]
+		public void ValidatePerEdge_BottomContainerOnly_Landscape_Grid()
+		{
+			ClickGridSafeAreaButton();
+			App.DismissKeyboard();
+
+			App.WaitForElement("Options");
+			App.Tap("Options");
+			App.WaitForElement("TopNone");
+			App.Tap("TopNone");
+			App.Tap("BottomContainer");
+			App.Tap("LeftNone");
+			App.Tap("RightNone");
+			App.WaitForElement("Apply");
+			App.Tap("Apply");
+
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(App.FindElement("SafeAreaEdgesValueLabel").GetText(), Is.EqualTo("L:None, T:None, R:None, B:Container"));
+
+			App.SetOrientationLandscape();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+
+			var (screenWidth, screenHeight) = GetScreenSize();
+			var insetsLandscape = GetSafeAreaInsets();
+			var topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(0).Within(PixelTolerance),
+				$"Top (None): Y ({topLabelRect.Y}) should be edge-to-edge");
+
+			var bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight - insetsLandscape.Bottom).Within(PixelTolerance),
+				$"Bottom (Container): bottom edge ({bottomLabelRect.Bottom}) should be = screenHeight - insetsLandscape.Bottom ({screenHeight - insetsLandscape.Bottom})");
+
+			var leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(0).Within(PixelTolerance),
+				$"Left (None): X ({leftLabelRect.X}) should be edge-to-edge");
+
+			var rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth).Within(PixelTolerance),
+				$"Right (None): right edge ({rightLabelRect.X + rightLabelRect.Width}) should be = screenWidth ({screenWidth})");
+
+			App.SetOrientationPortrait();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+		}
+
 		// ──────────────────────────────────────────────
 		// Orientation Roundtrip
 		// ──────────────────────────────────────────────
 
-		[Test, Order(38)]
+		[Test, Order(40)]
 		[Description("Rotate to landscape and back to portrait — positions restore correctly")]
 		public void ValidateOrientation_Roundtrip_PositionsRestore_Grid()
 		{
@@ -2701,6 +2791,587 @@ namespace Microsoft.Maui.TestCases.Tests
 			Assert.That(bottomLabelAfterRect.Bottom, Is.EqualTo(bottomLabelPortraitRect.Bottom).Within(PixelTolerance),
 				$"After roundtrip: bottom label Bottom ({bottomLabelAfterRect.Bottom}) should match original portrait ({bottomLabelPortraitRect.Bottom})");
 		}
+
+		[Test, Order(41)]
+		[Description("None: all labels remain edge-to-edge through two landscape and portrait rotation roundtrips")]
+		public void ValidateOrientation_None_RepeatedRoundtrip_PositionsRestore_Grid()
+		{
+			ClickGridSafeAreaButton();
+			App.DismissKeyboard();
+			App.SetOrientationPortrait();
+
+			App.WaitForElement("SafeAreaAllButton");
+			App.Tap("SafeAreaAllButton");
+			Assert.That(App.FindElement("SafeAreaEdgesValueLabel").GetText(), Is.EqualTo("All"));
+			Assert.That(() => App.GetOrientation(), Is.EqualTo(OpenQA.Selenium.ScreenOrientation.Portrait).After(15_000, 500),
+				"Initial orientation should be Portrait before validating the labels");
+
+			var insets = GetSafeAreaInsets();
+			var (screenWidth, screenHeight) = GetScreenSize();
+
+			var topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(insets.Top).Within(PixelTolerance),
+				$"Initial Portrait (All): top label Y ({topLabelRect.Y}) should be equal to insets.Top ({insets.Top})");
+
+			var bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight - insets.Bottom).Within(PixelTolerance),
+				$"Initial Portrait (All): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to screenHeight - insets.Bottom ({screenHeight - insets.Bottom})");
+
+			var leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(insets.Left).Within(PixelTolerance),
+				$"Initial Portrait (All): left label X ({leftLabelRect.X}) should be equal to insets.Left ({insets.Left})");
+
+			var rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth - insets.Right).Within(PixelTolerance),
+				$"Initial Portrait (All): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth - insets.Right ({screenWidth - insets.Right})");
+
+			App.WaitForElement("SafeAreaNoneButton");
+			App.Tap("SafeAreaNoneButton");
+			Assert.That(App.FindElement("SafeAreaEdgesValueLabel").GetText(), Is.EqualTo("None"));
+
+			App.SetOrientationLandscape();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Width, Is.GreaterThan(screenWidth).After(15_000, 500),
+				"First rotation should change the device from Portrait to Landscape");
+			(screenWidth, screenHeight) = GetScreenSize();
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(0).Within(PixelTolerance),
+				$"First Landscape (None): top label Y ({topLabelRect.Y}) should be equal to 0 (edge-to-edge)");
+
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight).Within(PixelTolerance),
+				$"First Landscape (None): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to screenHeight ({screenHeight}) (edge-to-edge)");
+
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(0).Within(PixelTolerance),
+				$"First Landscape (None): left label X ({leftLabelRect.X}) should be equal to 0 (edge-to-edge)");
+
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth).Within(PixelTolerance),
+				$"First Landscape (None): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth ({screenWidth}) (edge-to-edge)");
+
+			App.SetOrientationPortrait();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Height, Is.GreaterThan(screenHeight).After(15_000, 500),
+				"Second rotation should change the device from Landscape to Portrait");
+			(screenWidth, screenHeight) = GetScreenSize();
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(0).Within(PixelTolerance),
+				$"First Portrait return (None): top label Y ({topLabelRect.Y}) should be equal to 0 (edge-to-edge)");
+
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight).Within(PixelTolerance),
+				$"First Portrait return (None): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to screenHeight ({screenHeight}) (edge-to-edge)");
+
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(0).Within(PixelTolerance),
+				$"First Portrait return (None): left label X ({leftLabelRect.X}) should be equal to 0 (edge-to-edge)");
+
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth).Within(PixelTolerance),
+				$"First Portrait return (None): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth ({screenWidth}) (edge-to-edge)");
+
+			App.SetOrientationLandscape();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Width, Is.GreaterThan(screenWidth).After(15_000, 500),
+				"Third rotation should change the device from Portrait to Landscape");
+			(screenWidth, screenHeight) = GetScreenSize();
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(0).Within(PixelTolerance),
+				$"Second Landscape (None): top label Y ({topLabelRect.Y}) should be equal to 0 (edge-to-edge)");
+
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight).Within(PixelTolerance),
+				$"Second Landscape (None): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to screenHeight ({screenHeight}) (edge-to-edge)");
+
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(0).Within(PixelTolerance),
+				$"Second Landscape (None): left label X ({leftLabelRect.X}) should be equal to 0 (edge-to-edge)");
+
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth).Within(PixelTolerance),
+				$"Second Landscape (None): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth ({screenWidth}) (edge-to-edge)");
+
+			App.SetOrientationPortrait();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Height, Is.GreaterThan(screenHeight).After(15_000, 500),
+				"Fourth rotation should return the device to its original Portrait orientation");
+			(screenWidth, screenHeight) = GetScreenSize();
+			Assert.That(App.FindElement("SafeAreaEdgesValueLabel").GetText(), Is.EqualTo("None"));
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(0).Within(PixelTolerance),
+				$"Final Portrait (None): top label Y ({topLabelRect.Y}) should be equal to 0 (edge-to-edge)");
+
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight).Within(PixelTolerance),
+				$"Final Portrait (None): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to screenHeight ({screenHeight}) (edge-to-edge)");
+
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(0).Within(PixelTolerance),
+				$"Final Portrait (None): left label X ({leftLabelRect.X}) should be equal to 0 (edge-to-edge)");
+
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth).Within(PixelTolerance),
+				$"Final Portrait (None): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth ({screenWidth}) (edge-to-edge)");
+		}
+
+		[Test, Order(42)]
+		[Description("All: all labels respect safe-area insets through two landscape and portrait rotation roundtrips")]
+		public void ValidateOrientation_All_RepeatedRoundtrip_PositionsRestore_Grid()
+		{
+			ClickGridSafeAreaButton();
+			App.DismissKeyboard();
+			App.SetOrientationPortrait();
+
+			App.WaitForElement("SafeAreaAllButton");
+			App.Tap("SafeAreaAllButton");
+			Assert.That(App.FindElement("SafeAreaEdgesValueLabel").GetText(), Is.EqualTo("All"));
+			Assert.That(() => App.GetOrientation(), Is.EqualTo(OpenQA.Selenium.ScreenOrientation.Portrait).After(15_000, 500),
+				"Initial orientation should be Portrait before validating the labels");
+
+			var insets = GetSafeAreaInsets();
+			var (screenWidth, screenHeight) = GetScreenSize();
+
+			var topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(insets.Top).Within(PixelTolerance),
+				$"Initial Portrait (All): top label Y ({topLabelRect.Y}) should be equal to insets.Top ({insets.Top})");
+
+			var bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight - insets.Bottom).Within(PixelTolerance),
+				$"Initial Portrait (All): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to screenHeight - insets.Bottom ({screenHeight - insets.Bottom})");
+
+			var leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(insets.Left).Within(PixelTolerance),
+				$"Initial Portrait (All): left label X ({leftLabelRect.X}) should be equal to insets.Left ({insets.Left})");
+
+			var rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth - insets.Right).Within(PixelTolerance),
+				$"Initial Portrait (All): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth - insets.Right ({screenWidth - insets.Right})");
+
+			App.SetOrientationLandscape();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Width, Is.GreaterThan(screenWidth).After(15_000, 500),
+				"First rotation should change the device from Portrait to Landscape");
+			(screenWidth, screenHeight) = GetScreenSize();
+			insets = GetSafeAreaInsets();
+			var expectedRight = GetLandscapeRightInset(insets.Right, insets.CutoutR);
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(insets.Top).Within(PixelTolerance),
+				$"First Landscape (All): top label Y ({topLabelRect.Y}) should be equal to {insets.Top}");
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight - insets.Bottom).Within(PixelTolerance),
+				$"First Landscape (All): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to {screenHeight - insets.Bottom}");
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(insets.Left).Within(PixelTolerance),
+				$"First Landscape (All): left label X ({leftLabelRect.X}) should be equal to {insets.Left}");
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth - expectedRight).Within(PixelTolerance),
+				$"First Landscape (All): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to {screenWidth - expectedRight}");
+
+			App.SetOrientationPortrait();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Height, Is.GreaterThan(screenHeight).After(15_000, 500),
+				"Second rotation should change the device from Landscape to Portrait");
+			(screenWidth, screenHeight) = GetScreenSize();
+			insets = GetSafeAreaInsets();
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(insets.Top).Within(PixelTolerance),
+				$"First Portrait return (All): top label Y ({topLabelRect.Y}) should be equal to {insets.Top}");
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight - insets.Bottom).Within(PixelTolerance),
+				$"First Portrait return (All): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to {screenHeight - insets.Bottom}");
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(0).Within(PixelTolerance),
+				$"First Portrait return (All): left label X ({leftLabelRect.X}) should be equal to 0 (edge-to-edge)");
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth).Within(PixelTolerance),
+				$"First Portrait return (All): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth ({screenWidth}) (edge-to-edge)");
+
+			App.SetOrientationLandscape();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Width, Is.GreaterThan(screenWidth).After(15_000, 500),
+				"Third rotation should change the device from Portrait to Landscape");
+			(screenWidth, screenHeight) = GetScreenSize();
+			insets = GetSafeAreaInsets();
+			expectedRight = GetLandscapeRightInset(insets.Right, insets.CutoutR);
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(insets.Top).Within(PixelTolerance),
+				$"Second Landscape (All): top label Y ({topLabelRect.Y}) should be equal to {insets.Top}");
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight - insets.Bottom).Within(PixelTolerance),
+				$"Second Landscape (All): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to {screenHeight - insets.Bottom}");
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(insets.Left).Within(PixelTolerance),
+				$"Second Landscape (All): left label X ({leftLabelRect.X}) should be equal to {insets.Left}");
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth - expectedRight).Within(PixelTolerance),
+				$"Second Landscape (All): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to {screenWidth - expectedRight}");
+
+			App.SetOrientationPortrait();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Height, Is.GreaterThan(screenHeight).After(15_000, 500),
+				"Fourth rotation should return the device to its original Portrait orientation");
+			(screenWidth, screenHeight) = GetScreenSize();
+			insets = GetSafeAreaInsets();
+			Assert.That(App.FindElement("SafeAreaEdgesValueLabel").GetText(), Is.EqualTo("All"));
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(insets.Top).Within(PixelTolerance),
+				$"Final Portrait (All): top label Y ({topLabelRect.Y}) should be equal to {insets.Top}");
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight - insets.Bottom).Within(PixelTolerance),
+				$"Final Portrait (All): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to {screenHeight - insets.Bottom}");
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(0).Within(PixelTolerance),
+				$"Final Portrait (All): left label X ({leftLabelRect.X}) should be equal to 0 (edge-to-edge)");
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth).Within(PixelTolerance),
+				$"Final Portrait (All): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth ({screenWidth}) (edge-to-edge)");
+		}
+
+		[Test, Order(43)]
+		[Description("Container: all labels respect safe-area insets through two landscape and portrait rotation roundtrips")]
+		public void ValidateOrientation_Container_RepeatedRoundtrip_PositionsRestore_Grid()
+		{
+			ClickGridSafeAreaButton();
+			App.DismissKeyboard();
+			App.SetOrientationPortrait();
+
+			App.WaitForElement("SafeAreaContainerButton");
+			App.Tap("SafeAreaContainerButton");
+			Assert.That(App.FindElement("SafeAreaEdgesValueLabel").GetText(), Is.EqualTo("Container"));
+			Assert.That(() => App.GetOrientation(), Is.EqualTo(OpenQA.Selenium.ScreenOrientation.Portrait).After(15_000, 500),
+				"Initial orientation should be Portrait before validating the labels");
+
+			var insets = GetSafeAreaInsets();
+			var (screenWidth, screenHeight) = GetScreenSize();
+
+			var topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(insets.Top).Within(PixelTolerance),
+				$"Initial Portrait (Container): top label Y ({topLabelRect.Y}) should be equal to {insets.Top}");
+			var bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight - insets.Bottom).Within(PixelTolerance),
+				$"Initial Portrait (Container): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to {screenHeight - insets.Bottom}");
+			var leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(0).Within(PixelTolerance),
+				$"Initial Portrait (Container): left label X ({leftLabelRect.X}) should be equal to 0 (edge-to-edge)");
+			var rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth).Within(PixelTolerance),
+				$"Initial Portrait (Container): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth ({screenWidth}) (edge-to-edge)");
+
+			App.SetOrientationLandscape();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Width, Is.GreaterThan(screenWidth).After(15_000, 500),
+				"First rotation should change the device from Portrait to Landscape");
+			(screenWidth, screenHeight) = GetScreenSize();
+			insets = GetSafeAreaInsets();
+			var expectedRight = GetLandscapeRightInset(insets.Right, insets.CutoutR);
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(insets.Top).Within(PixelTolerance),
+				$"First Landscape (Container): top label Y ({topLabelRect.Y}) should be equal to {insets.Top}");
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight - insets.Bottom).Within(PixelTolerance),
+				$"First Landscape (Container): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to {screenHeight - insets.Bottom}");
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(insets.Left).Within(PixelTolerance),
+				$"First Landscape (Container): left label X ({leftLabelRect.X}) should be equal to {insets.Left}");
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth - expectedRight).Within(PixelTolerance),
+				$"First Landscape (Container): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to {screenWidth - expectedRight}");
+
+			App.SetOrientationPortrait();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Height, Is.GreaterThan(screenHeight).After(15_000, 500),
+				"Second rotation should change the device from Landscape to Portrait");
+			(screenWidth, screenHeight) = GetScreenSize();
+			insets = GetSafeAreaInsets();
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(insets.Top).Within(PixelTolerance),
+				$"First Portrait return (Container): top label Y ({topLabelRect.Y}) should be equal to {insets.Top}");
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight - insets.Bottom).Within(PixelTolerance),
+				$"First Portrait return (Container): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to {screenHeight - insets.Bottom}");
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(0).Within(PixelTolerance),
+				$"First Portrait return (Container): left label X ({leftLabelRect.X}) should be equal to 0 (edge-to-edge)");
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth).Within(PixelTolerance),
+				$"First Portrait return (Container): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth ({screenWidth}) (edge-to-edge)");
+
+			App.SetOrientationLandscape();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Width, Is.GreaterThan(screenWidth).After(15_000, 500),
+				"Third rotation should change the device from Portrait to Landscape");
+			(screenWidth, screenHeight) = GetScreenSize();
+			insets = GetSafeAreaInsets();
+			expectedRight = GetLandscapeRightInset(insets.Right, insets.CutoutR);
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(insets.Top).Within(PixelTolerance),
+				$"Second Landscape (Container): top label Y ({topLabelRect.Y}) should be equal to {insets.Top}");
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight - insets.Bottom).Within(PixelTolerance),
+				$"Second Landscape (Container): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to {screenHeight - insets.Bottom}");
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(insets.Left).Within(PixelTolerance),
+				$"Second Landscape (Container): left label X ({leftLabelRect.X}) should be equal to {insets.Left}");
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth - expectedRight).Within(PixelTolerance),
+				$"Second Landscape (Container): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to {screenWidth - expectedRight}");
+
+			App.SetOrientationPortrait();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Height, Is.GreaterThan(screenHeight).After(15_000, 500),
+				"Fourth rotation should return the device to its original Portrait orientation");
+			(screenWidth, screenHeight) = GetScreenSize();
+			insets = GetSafeAreaInsets();
+			Assert.That(App.FindElement("SafeAreaEdgesValueLabel").GetText(), Is.EqualTo("Container"));
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(insets.Top).Within(PixelTolerance),
+				$"Final Portrait (Container): top label Y ({topLabelRect.Y}) should be equal to {insets.Top}");
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight - insets.Bottom).Within(PixelTolerance),
+				$"Final Portrait (Container): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to {screenHeight - insets.Bottom}");
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(0).Within(PixelTolerance),
+				$"Final Portrait (Container): left label X ({leftLabelRect.X}) should be equal to 0 (edge-to-edge)");
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth).Within(PixelTolerance),
+				$"Final Portrait (Container): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth ({screenWidth}) (edge-to-edge)");
+		}
+
+		[Test, Order(44)]
+		[Description("Default: all labels respect safe-area insets through two landscape and portrait rotation roundtrips")]
+		public void ValidateOrientation_Default_RepeatedRoundtrip_PositionsRestore_Grid()
+		{
+			ClickGridSafeAreaButton();
+			App.DismissKeyboard();
+			App.SetOrientationPortrait();
+
+			App.WaitForElement("SafeAreaDefaultButton");
+			App.Tap("SafeAreaDefaultButton");
+			Assert.That(App.FindElement("SafeAreaEdgesValueLabel").GetText(), Is.EqualTo("Default"));
+			Assert.That(() => App.GetOrientation(), Is.EqualTo(OpenQA.Selenium.ScreenOrientation.Portrait).After(15_000, 500),
+				"Initial orientation should be Portrait before validating the labels");
+
+			var insets = GetSafeAreaInsets();
+			var (screenWidth, screenHeight) = GetScreenSize();
+
+			var topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(insets.Top).Within(PixelTolerance),
+				$"Initial Portrait (Default): top label Y ({topLabelRect.Y}) should be equal to {insets.Top}");
+			var bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight - insets.Bottom).Within(PixelTolerance),
+				$"Initial Portrait (Default): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to {screenHeight - insets.Bottom}");
+			var leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(0).Within(PixelTolerance),
+				$"Initial Portrait (Default): left label X ({leftLabelRect.X}) should be equal to 0 (edge-to-edge)");
+			var rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth).Within(PixelTolerance),
+				$"Initial Portrait (Default): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth ({screenWidth}) (edge-to-edge)");
+
+			App.SetOrientationLandscape();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Width, Is.GreaterThan(screenWidth).After(15_000, 500),
+				"First rotation should change the device from Portrait to Landscape");
+			(screenWidth, screenHeight) = GetScreenSize();
+			insets = GetSafeAreaInsets();
+			var expectedRight = GetLandscapeRightInset(insets.Right, insets.CutoutR);
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(insets.Top).Within(PixelTolerance),
+				$"First Landscape (Default): top label Y ({topLabelRect.Y}) should be equal to {insets.Top}");
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight - insets.Bottom).Within(PixelTolerance),
+				$"First Landscape (Default): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to {screenHeight - insets.Bottom}");
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(insets.Left).Within(PixelTolerance),
+				$"First Landscape (Default): left label X ({leftLabelRect.X}) should be equal to {insets.Left}");
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth - expectedRight).Within(PixelTolerance),
+				$"First Landscape (Default): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to {screenWidth - expectedRight}");
+
+			App.SetOrientationPortrait();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Height, Is.GreaterThan(screenHeight).After(15_000, 500),
+				"Second rotation should change the device from Landscape to Portrait");
+			(screenWidth, screenHeight) = GetScreenSize();
+			insets = GetSafeAreaInsets();
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(insets.Top).Within(PixelTolerance),
+				$"First Portrait return (Default): top label Y ({topLabelRect.Y}) should be equal to {insets.Top}");
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight - insets.Bottom).Within(PixelTolerance),
+				$"First Portrait return (Default): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to {screenHeight - insets.Bottom}");
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(0).Within(PixelTolerance),
+				$"First Portrait return (Default): left label X ({leftLabelRect.X}) should be equal to 0 (edge-to-edge)");
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth).Within(PixelTolerance),
+				$"First Portrait return (Default): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth ({screenWidth}) (edge-to-edge)");
+
+			App.SetOrientationLandscape();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Width, Is.GreaterThan(screenWidth).After(15_000, 500),
+				"Third rotation should change the device from Portrait to Landscape");
+			(screenWidth, screenHeight) = GetScreenSize();
+			insets = GetSafeAreaInsets();
+			expectedRight = GetLandscapeRightInset(insets.Right, insets.CutoutR);
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(insets.Top).Within(PixelTolerance),
+				$"Second Landscape (Default): top label Y ({topLabelRect.Y}) should be equal to {insets.Top}");
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight - insets.Bottom).Within(PixelTolerance),
+				$"Second Landscape (Default): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to {screenHeight - insets.Bottom}");
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(insets.Left).Within(PixelTolerance),
+				$"Second Landscape (Default): left label X ({leftLabelRect.X}) should be equal to {insets.Left}");
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth - expectedRight).Within(PixelTolerance),
+				$"Second Landscape (Default): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to {screenWidth - expectedRight}");
+
+			App.SetOrientationPortrait();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Height, Is.GreaterThan(screenHeight).After(15_000, 500),
+				"Fourth rotation should return the device to its original Portrait orientation");
+			(screenWidth, screenHeight) = GetScreenSize();
+			insets = GetSafeAreaInsets();
+			Assert.That(App.FindElement("SafeAreaEdgesValueLabel").GetText(), Is.EqualTo("Default"));
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(insets.Top).Within(PixelTolerance),
+				$"Final Portrait (Default): top label Y ({topLabelRect.Y}) should be equal to {insets.Top}");
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight - insets.Bottom).Within(PixelTolerance),
+				$"Final Portrait (Default): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to {screenHeight - insets.Bottom}");
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(0).Within(PixelTolerance),
+				$"Final Portrait (Default): left label X ({leftLabelRect.X}) should be equal to 0 (edge-to-edge)");
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth).Within(PixelTolerance),
+				$"Final Portrait (Default): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth ({screenWidth}) (edge-to-edge)");
+		}
+
+#if TEST_FAILS_ON_ANDROID && TEST_FAILS_ON_IOS // Issue Link - https://github.com/dotnet/maui/issues/36770
+		[Test, Order(45)]
+		[Description("SoftInput: all labels remain edge-to-edge through two landscape and portrait rotation roundtrips")]
+		public void ValidateOrientation_SoftInput_RepeatedRoundtrip_PositionsRestore_Grid()
+		{
+			ClickGridSafeAreaButton();
+			App.DismissKeyboard();
+			App.SetOrientationPortrait();
+
+			App.WaitForElement("SafeAreaSoftInputButton");
+			App.Tap("SafeAreaSoftInputButton");
+			Assert.That(App.FindElement("SafeAreaEdgesValueLabel").GetText(), Is.EqualTo("SoftInput"));
+			Assert.That(() => App.GetOrientation(), Is.EqualTo(OpenQA.Selenium.ScreenOrientation.Portrait).After(15_000, 500),
+				"Initial orientation should be Portrait before validating the labels");
+
+			var (screenWidth, screenHeight) = GetScreenSize();
+
+			var topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(0).Within(PixelTolerance),
+				$"Initial Portrait (SoftInput): top label Y ({topLabelRect.Y}) should be equal to 0 (edge-to-edge)");
+			var bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight).Within(PixelTolerance),
+				$"Initial Portrait (SoftInput): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to screenHeight ({screenHeight}) (edge-to-edge)");
+			var leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(0).Within(PixelTolerance),
+				$"Initial Portrait (SoftInput): left label X ({leftLabelRect.X}) should be equal to 0 (edge-to-edge)");
+			var rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth).Within(PixelTolerance),
+				$"Initial Portrait (SoftInput): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth ({screenWidth}) (edge-to-edge)");
+
+			App.SetOrientationLandscape();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Width, Is.GreaterThan(screenWidth).After(15_000, 500),
+				"First rotation should change the device from Portrait to Landscape");
+			(screenWidth, screenHeight) = GetScreenSize();
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(0).Within(PixelTolerance),
+				$"First Landscape (SoftInput): top label Y ({topLabelRect.Y}) should be equal to 0 (edge-to-edge)");
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight).Within(PixelTolerance),
+				$"First Landscape (SoftInput): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to screenHeight ({screenHeight}) (edge-to-edge)");
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(0).Within(PixelTolerance),
+				$"First Landscape (SoftInput): left label X ({leftLabelRect.X}) should be equal to 0 (edge-to-edge)");
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth).Within(PixelTolerance),
+				$"First Landscape (SoftInput): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth ({screenWidth}) (edge-to-edge)");
+
+			App.SetOrientationPortrait();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Height, Is.GreaterThan(screenHeight).After(15_000, 500),
+				"Second rotation should change the device from Landscape to Portrait");
+			(screenWidth, screenHeight) = GetScreenSize();
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(0).Within(PixelTolerance),
+				$"First Portrait return (SoftInput): top label Y ({topLabelRect.Y}) should be equal to 0 (edge-to-edge)");
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight).Within(PixelTolerance),
+				$"First Portrait return (SoftInput): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to screenHeight ({screenHeight}) (edge-to-edge)");
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(0).Within(PixelTolerance),
+				$"First Portrait return (SoftInput): left label X ({leftLabelRect.X}) should be equal to 0 (edge-to-edge)");
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth).Within(PixelTolerance),
+				$"First Portrait return (SoftInput): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth ({screenWidth}) (edge-to-edge)");
+
+			App.SetOrientationLandscape();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Width, Is.GreaterThan(screenWidth).After(15_000, 500),
+				"Third rotation should change the device from Portrait to Landscape");
+			(screenWidth, screenHeight) = GetScreenSize();
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(0).Within(PixelTolerance),
+				$"Second Landscape (SoftInput): top label Y ({topLabelRect.Y}) should be equal to 0 (edge-to-edge)");
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight).Within(PixelTolerance),
+				$"Second Landscape (SoftInput): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to screenHeight ({screenHeight}) (edge-to-edge)");
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(0).Within(PixelTolerance),
+				$"Second Landscape (SoftInput): left label X ({leftLabelRect.X}) should be equal to 0 (edge-to-edge)");
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth).Within(PixelTolerance),
+				$"Second Landscape (SoftInput): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth ({screenWidth}) (edge-to-edge)");
+
+			App.SetOrientationPortrait();
+			App.WaitForElement("SafeAreaEdgesValueLabel");
+			Assert.That(() => GetScreenSize().Height, Is.GreaterThan(screenHeight).After(15_000, 500),
+				"Fourth rotation should return the device to its original Portrait orientation");
+			(screenWidth, screenHeight) = GetScreenSize();
+			Assert.That(App.FindElement("SafeAreaEdgesValueLabel").GetText(), Is.EqualTo("SoftInput"));
+
+			topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			Assert.That(topLabelRect.Y, Is.EqualTo(0).Within(PixelTolerance),
+				$"Final Portrait (SoftInput): top label Y ({topLabelRect.Y}) should be equal to 0 (edge-to-edge)");
+			bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight).Within(PixelTolerance),
+				$"Final Portrait (SoftInput): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to screenHeight ({screenHeight}) (edge-to-edge)");
+			leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			Assert.That(leftLabelRect.X, Is.EqualTo(0).Within(PixelTolerance),
+				$"Final Portrait (SoftInput): left label X ({leftLabelRect.X}) should be equal to 0 (edge-to-edge)");
+			rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
+			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth).Within(PixelTolerance),
+				$"Final Portrait (SoftInput): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth ({screenWidth}) (edge-to-edge)");
+		}
+#endif
 	}
 }
 #endif
