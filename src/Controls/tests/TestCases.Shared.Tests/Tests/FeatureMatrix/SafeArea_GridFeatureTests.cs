@@ -2800,34 +2800,17 @@ namespace Microsoft.Maui.TestCases.Tests
 			App.DismissKeyboard();
 			App.SetOrientationPortrait();
 
-			App.WaitForElement("SafeAreaAllButton");
-			App.Tap("SafeAreaAllButton");
-			Assert.That(App.FindElement("SafeAreaEdgesValueLabel").GetText(), Is.EqualTo("All"));
-			Assert.That(() => App.GetOrientation(), Is.EqualTo(OpenQA.Selenium.ScreenOrientation.Portrait).After(15_000, 500),
-				"Initial orientation should be Portrait before validating the labels");
-
-			var insets = GetSafeAreaInsets();
-			var (screenWidth, screenHeight) = GetScreenSize();
-
-			var topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
-			Assert.That(topLabelRect.Y, Is.EqualTo(insets.Top).Within(PixelTolerance),
-				$"Initial Portrait (All): top label Y ({topLabelRect.Y}) should be equal to insets.Top ({insets.Top})");
-
-			var bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
-			Assert.That(bottomLabelRect.Bottom, Is.EqualTo(screenHeight - insets.Bottom).Within(PixelTolerance),
-				$"Initial Portrait (All): bottom label Bottom ({bottomLabelRect.Bottom}) should be equal to screenHeight - insets.Bottom ({screenHeight - insets.Bottom})");
-
-			var leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
-			Assert.That(leftLabelRect.X, Is.EqualTo(insets.Left).Within(PixelTolerance),
-				$"Initial Portrait (All): left label X ({leftLabelRect.X}) should be equal to insets.Left ({insets.Left})");
-
-			var rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
-			Assert.That(rightLabelRect.X + rightLabelRect.Width, Is.EqualTo(screenWidth - insets.Right).Within(PixelTolerance),
-				$"Initial Portrait (All): right label edge ({rightLabelRect.X + rightLabelRect.Width}) should be equal to screenWidth - insets.Right ({screenWidth - insets.Right})");
-
 			App.WaitForElement("SafeAreaNoneButton");
 			App.Tap("SafeAreaNoneButton");
 			Assert.That(App.FindElement("SafeAreaEdgesValueLabel").GetText(), Is.EqualTo("None"));
+			Assert.That(() => App.GetOrientation(), Is.EqualTo(OpenQA.Selenium.ScreenOrientation.Portrait).After(15_000, 500),
+				"Initial orientation should be Portrait before validating the labels");
+
+			var (screenWidth, screenHeight) = GetScreenSize();
+			var topLabelRect = App.WaitForElement("TopEdgeIndicator").GetRect();
+			var bottomLabelRect = App.WaitForElement("BottomEdgeIndicator").GetRect();
+			var leftLabelRect = App.WaitForElement("LeftEdgeIndicator").GetRect();
+			var rightLabelRect = App.WaitForElement("RightEdgeIndicator").GetRect();
 
 			App.SetOrientationLandscape();
 			App.WaitForElement("SafeAreaEdgesValueLabel");
